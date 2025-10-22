@@ -4,14 +4,11 @@ const app = express();
 
 app.use(express.json());
 
-
 const stringStore = new Map();
-
 
 function computeSHA256(str) {
   return crypto.createHash("sha256").update(str).digest("hex");
 }
-
 
 function countWords(str) {
   return str
@@ -20,17 +17,14 @@ function countWords(str) {
     .filter((word) => word.length > 0).length;
 }
 
-
 function isPalindrome(str) {
   const cleaned = str.toLowerCase().replace(/\s/g, "");
   return cleaned === cleaned.split("").reverse().join("");
 }
 
-
 function countUniqueCharacters(str) {
   return new Set(str).size;
 }
-
 
 function createCharacterFrequencyMap(str) {
   const freqMap = {};
@@ -39,7 +33,6 @@ function createCharacterFrequencyMap(str) {
   }
   return freqMap;
 }
-
 
 function analyzeString(value) {
   const sha256Hash = computeSHA256(value);
@@ -59,7 +52,7 @@ function analyzeString(value) {
   };
 }
 
-// 1. POST 
+// 1. POST
 app.post("/strings", (req, res) => {
   // Validate request body
   if (!req.body || typeof req.body !== "object") {
@@ -92,7 +85,7 @@ app.post("/strings", (req, res) => {
   res.status(201).json(analyzedString);
 });
 
-// 2. GET 
+// 2. GET
 app.get("/strings/:string_value", (req, res) => {
   const value = req.params.string_value;
   const sha256Hash = computeSHA256(value);
@@ -126,7 +119,6 @@ app.get("/strings/filter-by-natural-language", (req, res) => {
       .json({ error: "Unable to parse natural language query" });
   }
 
-  
   if (
     parsedFilters.min_length &&
     parsedFilters.max_length &&
@@ -137,7 +129,6 @@ app.get("/strings/filter-by-natural-language", (req, res) => {
       .json({ error: "Query parsed but resulted in conflicting filters" });
   }
 
-  
   let results = Array.from(stringStore.values());
   results = applyFilters(results, parsedFilters);
 
@@ -151,7 +142,7 @@ app.get("/strings/filter-by-natural-language", (req, res) => {
   });
 });
 
-// 3. GET 
+// 3. GET
 app.get("/strings", (req, res) => {
   const filters = {};
 
@@ -220,7 +211,7 @@ app.get("/strings", (req, res) => {
   });
 });
 
-// 5. DELETE 
+// 5. DELETE
 app.delete("/strings/:string_value", (req, res) => {
   const value = req.params.string_value;
   const sha256Hash = computeSHA256(value);
@@ -234,7 +225,6 @@ app.delete("/strings/:string_value", (req, res) => {
   stringStore.delete(sha256Hash);
   res.status(204).send();
 });
-
 
 function applyFilters(strings, filters) {
   return strings.filter((str) => {
@@ -272,7 +262,6 @@ function applyFilters(strings, filters) {
   });
 }
 
-
 function parseNaturalLanguageQuery(query) {
   const lowerQuery = query.toLowerCase();
   const filters = {};
@@ -281,12 +270,10 @@ function parseNaturalLanguageQuery(query) {
     filters.is_palindrome = true;
   }
 
- 
   if (lowerQuery.includes("single word")) {
     filters.word_count = 1;
   }
 
-  
   const longerThanMatch = lowerQuery.match(/longer than (\d+)/);
   if (longerThanMatch) {
     filters.min_length = parseInt(longerThanMatch[1]) + 1;
@@ -297,7 +284,6 @@ function parseNaturalLanguageQuery(query) {
     filters.max_length = parseInt(shorterThanMatch[1]) - 1;
   }
 
-  
   const containsLetterMatch = lowerQuery.match(
     /contain(?:ing|s)? (?:the )?letter ([a-z])/
   );
@@ -305,12 +291,10 @@ function parseNaturalLanguageQuery(query) {
     filters.contains_character = containsLetterMatch[1];
   }
 
-  
   if (lowerQuery.includes("first vowel")) {
     filters.contains_character = "a";
   }
 
-  
   if (Object.keys(filters).length === 0) {
     return null;
   }
@@ -318,6 +302,11 @@ function parseNaturalLanguageQuery(query) {
   return filters;
 }
 
+// Health check
+
+app.get("/", (req, res) => {
+  res.json({ message: "Stage one API is up and active" });
+});
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {
